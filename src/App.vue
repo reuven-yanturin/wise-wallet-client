@@ -26,7 +26,7 @@
         </VMenu>
       </VAppBar>
 
-      <VMain style="background-color: #f4f6f9;">
+      <VMain style="background-color: #F1F5F0;">
         <RouterView />
       </VMain>
 
