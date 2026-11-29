@@ -38,6 +38,7 @@
     <VCard variant="flat" rounded="lg">
       <VCardText>
         <VDataTableServer
+          v-model:page="page"
           v-model:items-per-page="itemsPerPage"
           :headers="[
             { title: 'Id', key: 'id' },
@@ -50,7 +51,7 @@
           ]"
           :items="transactions"
           :items-length="totalItems"
-          :loading="loading"
+          :loading="loading || deleting"
         >
           <template #item="{item}">
             <tr :class="{ 'bg-grey-lighten-3 text-disabled': item.isScheduled }">
@@ -136,7 +137,10 @@ export default {
   data: () => ({
     loading: false,
     loadingDownload: false,
+    deleting: false,
+    page: 1,
     itemsPerPage: 50,
+    transactionRequestId: 0,
 
     filter: {
       startDate: undefined,
@@ -152,30 +156,54 @@ export default {
     totalItems: 0
   }),
 
+  computed: {
+    transactionQuery () {
+      const take = Math.max(0, this.itemsPerPage)
+
+      return {
+        ...this.filter,
+        skip: take * (this.page - 1),
+        take
+      }
+    }
+  },
+
   watch: {
     filter: {
       deep: true,
-      async handler () {
-        await this.getTransactions()
+      flush: 'sync',
+      handler () {
+        this.page = 1
       }
+    },
+
+    transactionQuery () {
+      return this.getTransactions()
     }
   },
 
   methods: {
     async getTransactions() {
+      const requestId = ++this.transactionRequestId
+      const query = this.transactionQuery
       this.loading = true
 
       try {
-        const { data } = await api.transactions.getAll({
-          skip: 0,
-          take: this.itemsPerPage,
-          ...this.filter
-        })
+        const { data } = await api.transactions.getAll(query)
+
+        if (requestId !== this.transactionRequestId || query !== this.transactionQuery) return
+
+        const lastPage = query.take > 0 ? Math.max(1, Math.ceil(data.count / query.take)) : 1
+        this.totalItems = data.count
+
+        if (this.page > lastPage) {
+          this.page = lastPage
+          return
+        }
 
         this.transactions = data.transactions
-        this.totalItems = data.count
       } finally {
-        this.loading = false
+        if (requestId === this.transactionRequestId) this.loading = false
       }
     },
 
@@ -207,14 +235,14 @@ export default {
     },
 
     async deleteTransaction (transaction) {
-      this.loading = true
+      this.deleting = true
 
       try {
         await api.transactions.delete(transaction.id)
 
         await this.getTransactions()
       } finally {
-        this.loading = false
+        this.deleting = false
       }
     }
   }
