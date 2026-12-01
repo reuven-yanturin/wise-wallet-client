@@ -29,7 +29,10 @@
         <RouterView />
       </VMain>
 
-      <VSnackbar v-model="logoutFailed">Could not sign out. Please try again.</VSnackbar>
+      <VSnackbar v-model="logoutFailed">
+        Could not sign out. Please try again.
+      </VSnackbar>
+
       <Toast />
     </VLayout>
   </VApp>
@@ -45,19 +48,27 @@ export default {
     SideBar,
     Toast
   },
-  data: () => ({ loggingOut: false, logoutFailed: false }),
+
+  data: () => ({
+    loggingOut: false,
+    logoutFailed: false
+  }),
+
   computed: {
     user: () => authState.user,
+
     initials() {
-      return [this.user?.firstName, this.user?.lastName]
-        .filter(Boolean).map(name => name[0].toUpperCase()).join('')
+      return [this.user?.firstName, this.user?.lastName].filter(Boolean).map(name => name[0].toUpperCase()).join('')
     }
   },
+
   methods: {
     async signOut() {
       this.loggingOut = true
+
       try {
         await logout()
+
         await this.$router.replace({ name: 'login' })
       } catch {
         this.logoutFailed = true
