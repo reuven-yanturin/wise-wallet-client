@@ -1,6 +1,17 @@
 import { createRouter, createWebHistory } from "vue-router"
+import { authState, finishGoogleLogin, restoreSession } from '@/plugins/auth.js'
 
 const routes = [
+  {
+    name: 'login',
+    path: '/login',
+    component: () => import('@/pages/auth/Login.vue'),
+  },
+  {
+    name: 'google-callback',
+    path: '/login/callback/:state',
+    component: () => import('@/pages/auth/Login.vue'),
+  },
   {
     name: "dashboard",
     path: "/",
@@ -24,16 +35,19 @@ const routes = [
   },
   {
     name: "users",
+    meta: { adminOnly: true },
     path: "/users",
     component: () => import("@/pages/users/Users.vue"),
   },
   {
     name: "user-create",
+    meta: { adminOnly: true },
     path: "/users/create",
     component: () => import("@/pages/users/user/UserCreate.vue"),
   },
   {
     name: "user",
+    meta: { adminOnly: true },
     path: "/users/:userId",
     props: true,
     component: () => import("@/pages/users/user/User.vue"),
@@ -107,5 +121,24 @@ const router = createRouter({
 // router.isReady().then(() => {
 //   localStorage.removeItem('vuetify:dynamic-reload')
 // })
+
+router.beforeEach(async to => {
+  if (to.name === 'google-callback') {
+    const error = await finishGoogleLogin(to.params.state, to.query.code)
+    return error
+      ? { name: 'login', query: { error }, replace: true }
+      : { name: 'dashboard', replace: true }
+  }
+  if (to.name === 'login') return authState.user ? { name: 'dashboard' } : true
+
+  let user
+  try {
+    user = authState.user || await restoreSession()
+  } catch {
+    return { name: 'login', query: { error: 'unavailable' } }
+  }
+  if (!user) return { name: 'login' }
+  if (to.meta.adminOnly && !user.isAdmin) return { name: 'dashboard' }
+})
 
 export default router

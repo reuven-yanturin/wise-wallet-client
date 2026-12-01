@@ -61,6 +61,7 @@
 </template>
 
 <script>
+import { authState } from '@/plugins/auth.js'
 export default {
   name: "SideBar",
 
@@ -94,9 +95,10 @@ export default {
       {
         icon: "fa-solid fa-user-shield",
         title: "Users",
+        adminOnly: true,
         to: { name: "users" },
       },
-    ],
+    ].filter(item => !item.adminOnly || authState.user?.isAdmin),
   },
 
   methods: {

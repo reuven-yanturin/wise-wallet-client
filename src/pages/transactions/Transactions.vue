@@ -17,7 +17,7 @@
         </VList>
       </VMenu>
 
-      <UploadTransactions @success="getTransactions"/>
+      <UploadTransactions v-if="isAdmin" @success="getTransactions"/>
 
       <VBtn variant="text" color="primary" :loading="loadingDownload" @click="downloadJson">
         <VIcon start icon="fa-solid fa-file-arrow-down" />
@@ -123,6 +123,7 @@
 
 <script>
 import TransactionsFilter from "@/pages/transactions/TransactionsFilter.vue"
+import { authState } from '@/plugins/auth.js'
 import UploadTransactions from "@/pages/transactions/UploadTransactions.vue"
 import api from "@/plugins/api"
 
@@ -157,6 +158,7 @@ export default {
   }),
 
   computed: {
+    isAdmin: () => authState.user?.isAdmin,
     transactionQuery () {
       const take = Math.max(0, this.itemsPerPage)
 

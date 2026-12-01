@@ -52,8 +52,5 @@ export default defineConfig(({ mode }) => {
         '.vue',
       ],
     },
-    server: {
-      port: import.meta.port
-    },
   }
 })
