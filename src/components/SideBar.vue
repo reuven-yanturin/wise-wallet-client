@@ -93,12 +93,19 @@ export default {
         to: { name: "accounts" },
       },
       {
+        icon: "fa-solid fa-people-roof",
+        title: "Семья",
+        to: { name: "family" },
+      },
+      {
         icon: "fa-solid fa-user-shield",
         title: "Users",
         adminOnly: true,
         to: { name: "users" },
       },
-    ].filter(item => !item.adminOnly || authState.user?.isAdmin),
+    ].filter(item =>
+      item.to.name === 'family' || (authState.user?.family && (!item.adminOnly || authState.user?.isAdmin))
+    ),
   },
 
   methods: {

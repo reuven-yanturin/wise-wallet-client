@@ -60,6 +60,7 @@ export default {
 
   data: () => ({
     loading: false,
+    originalBalance: undefined,
 
     form: {
       name: undefined,
@@ -80,7 +81,7 @@ export default {
         const { data } = await api.accounts.getOne(this.accountId)
 
         this.form.name = data.name
-        this.form.balance = data.balance
+        this.form.balance = this.originalBalance = Number(data.balance)
         this.form.currency = data.currency
       } finally {
         this.loading = false
@@ -91,7 +92,14 @@ export default {
       this.loading = true
 
       try {
-        await api.accounts.update(this.accountId, this.form)
+        const { name, currency, balance } = this.form
+        const changes = { name, currency }
+
+        if (Number(balance) !== this.originalBalance) {
+          changes.balance = balance
+        }
+
+        await api.accounts.update(this.accountId, changes)
 
         this.$router.push({ name: 'accounts' })
       } finally {

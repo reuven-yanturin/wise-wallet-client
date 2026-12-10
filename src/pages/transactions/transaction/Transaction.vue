@@ -1,55 +1,59 @@
 <template>
   <VContainer v-if="transaction" fluid>
     <div class="d-flex justify-space-between align-center mb-4">
-      <h1 class="text-h3 font-weight-light">Edit Transaction</h1>
+      <h1 class="text-h3 font-weight-light">
+        {{ canEdit ? 'Edit Transaction' : 'Transaction' }}
+      </h1>
     </div>
 
     <VRow>
       <VCol cols="12" md="4">
         <VCard variant="flat" class="rounded-lg">
-          <VCardText class="d-flex flex-column gap-6">
-            <TransactionTypesSelect v-model="form.type" />
+          <VCardText>
+            <VForm class="d-flex flex-column gap-6" :readonly="!canEdit" :disabled="!canEdit" @submit.prevent>
+              <TransactionTypesSelect v-model="form.type" />
 
-            <VTextField
-              v-model.number="form.amount"
-              label="Amount"
-              variant="outlined"
-              density="compact"
-              hide-details="auto"
-            />
+              <VTextField
+                v-model.number="form.amount"
+                label="Amount"
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+              />
 
-            <VTextField
-              v-model="form.currency"
-              label="Currency"
-              variant="outlined"
-              density="compact"
-              hide-details="auto"
-              readonly
-            />
+              <VTextField
+                v-model="form.currency"
+                label="Currency"
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+                readonly
+              />
 
-            <DatePicker v-model="form.date" label="Date" />
+              <DatePicker v-model="form.date" label="Date" />
 
-            <CategoriesAutocomplete
-              v-if="form.type !== 'transfer'"
-              v-model="form.categoryId"
-            />
+              <CategoriesAutocomplete
+                v-if="form.type !== 'transfer'"
+                v-model="form.categoryId"
+              />
 
-            <AccountsAutocomplete v-model="form.accountId" />
+              <AccountsAutocomplete v-model="form.accountId" />
 
-            <AccountsAutocomplete
-              v-if="form.type === 'transfer'"
-              v-model="form.accountToId"
-              label="Account To"
-            />
+              <AccountsAutocomplete
+                v-if="form.type === 'transfer'"
+                v-model="form.accountToId"
+                label="Account To"
+              />
 
-            <VTextarea
-              v-model="form.note"
-              label="Note"
-              variant="outlined"
-              density="compact"
-              hide-details="auto"
-              rows="3"
-            />
+              <VTextarea
+                v-model="form.note"
+                label="Note"
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+                rows="3"
+              />
+            </VForm>
           </VCardText>
         </VCard>
 
@@ -57,7 +61,7 @@
           <template #actions>
             <VSpacer/>
 
-            <VBtn color="primary" variant="flat" :loading="loading" @click="save">
+            <VBtn v-if="canEdit" color="primary" variant="flat" :loading="loading" @click="save">
               Save
             </VBtn>
           </template>
@@ -69,6 +73,7 @@
 
 <script>
 import api from '@/plugins/api.js'
+import { authState } from '@/plugins/auth.js'
 import DatePicker from "@/components/DatePicker.vue"
 import CategoriesAutocomplete from "@/components/CategoriesAutocomplete.vue"
 import AccountsAutocomplete from "@/components/AccountsAutocomplete.vue"
@@ -109,6 +114,12 @@ export default {
     await this.getTransaction()
   },
 
+  computed: {
+    canEdit() {
+      return authState.user?.family?.role === 'owner' || authState.user?.id === this.transaction?.userId
+    }
+  },
+
   methods: {
     async getTransaction() {
       this.loading = true
@@ -122,7 +133,7 @@ export default {
         this.form.amount = data.amount
         this.form.currency = data.currency
         this.form.date = data.date
-        this.form.categoryId = data.category?.id
+        this.form.categoryId = data.category?.id ?? null
         this.form.accountId = data.account?.id
         this.form.accountToId = data.accountTo?.id
         this.form.note = data.note

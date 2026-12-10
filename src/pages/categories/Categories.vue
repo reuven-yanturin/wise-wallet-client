@@ -6,7 +6,7 @@
       </VCol>
 
       <VCol cols="12">
-        <VBtn color="primary" variant="flat" :to="{ name: 'category-create' }">
+        <VBtn v-if="isOwner" color="primary" variant="flat" :to="{ name: 'category-create' }">
           Добавить
         </VBtn>
       </VCol>
@@ -56,7 +56,7 @@
                       :to="{ name: 'category', params: { categoryId: item.id } }"
                     />
 
-                    <VListItem title="Delete" @click="deleteCategory(item)" />
+                    <VListItem v-if="isOwner" title="Delete" @click="deleteCategory(item)" />
                   </VList>
                 </VMenu>
               </template>
@@ -70,6 +70,7 @@
 
 <script>
 import api from '@/plugins/api.js'
+import { authState } from '@/plugins/auth.js'
 import CategoriesFilter from "./CategoriesFilter.vue"
 
 export default {
@@ -101,6 +102,10 @@ export default {
 
   async created() {
     await this.getCategories()
+  },
+
+  computed: {
+    isOwner: () => authState.user?.family?.role === 'owner'
   },
 
   methods: {

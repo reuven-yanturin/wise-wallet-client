@@ -42,6 +42,7 @@
           v-model:items-per-page="itemsPerPage"
           :headers="[
             { title: 'Id', key: 'id' },
+            { title: 'Автор', key: 'author' },
             { title: 'Счёт', key: 'account'  },
             { title: 'Категория', key: 'category' },
             { title: 'Сумма', key: 'amount' },
@@ -56,10 +57,11 @@
           <template #item="{item}">
             <tr :class="{ 'bg-grey-lighten-3 text-disabled': item.isScheduled }">
               <td>{{item.id}}</td>
+              <td>{{ item.author ? [item.author.firstName, item.author.lastName].filter(Boolean).join(' ') : item.userId }}</td>
 
               <td>
                 <div class="d-flex flex-column py-2">
-                  {{ item.account.name }}
+                  {{ item.account?.name }}
 
                   <template v-if="item.accountTo">
                     <span class="ml-8">
@@ -109,7 +111,7 @@
                       :to="{ name: 'transaction', params: { transactionId: item.id } }"
                     />
 
-                    <VListItem title="Delete" @click="deleteTransaction(item)" />
+                    <VListItem v-if="canEdit(item)" title="Delete" @click="deleteTransaction(item)" />
                   </VList>
                 </VMenu>
               </td>
@@ -185,6 +187,10 @@ export default {
   },
 
   methods: {
+    canEdit(item) {
+      return authState.user?.family?.role === 'owner' || authState.user?.id === item.userId
+    },
+
     async getTransactions() {
       const requestId = ++this.transactionRequestId
       const query = this.transactionQuery

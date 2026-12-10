@@ -12,6 +12,7 @@ export const apiBase = configuredApi.href.replace(/\/+$/, '')
 
 const authApi = axios.create({ baseURL: apiBase + '/auth', timeout: 15000 })
 const sessionKey = 'wisewallet.session'
+export const familyInvitationKey = 'wisewallet.familyInvitation'
 const googleStateKey = 'wisewallet.googleState'
 export const authState = reactive({ user: null })
 

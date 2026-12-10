@@ -1,6 +1,22 @@
 import instance from './axios.js'
 
 export default {
+  family: {
+    get: () => instance.get('family'),
+
+    create: body => instance.post('family', body),
+
+    invitations: () => instance.get('family/invitations'),
+
+    invite: body => instance.post('family/invitations', body),
+
+    revoke: id => instance.delete(`family/invitations/${id}`),
+
+    accept: body => instance.post('family/invitations/accept', body),
+
+    removeMember: id => instance.delete(`family/members/${id}`),
+  },
+
   categories: {
     create: body => instance.post('categories', body),
 

@@ -58,7 +58,7 @@
                       :to="{ name: 'account', params: { accountId: item.id } }"
                     />
 
-                    <VListItem title="Delete" @click="deleteAccount(item)" />
+                    <VListItem v-if="isOwner" title="Delete" @click="deleteAccount(item)" />
                   </VList>
                 </VMenu>
               </template>
@@ -72,6 +72,7 @@
 
 <script>
 import api from '@/plugins/api.js'
+import { authState } from '@/plugins/auth.js'
 
 export default {
   name: 'Accounts',
@@ -86,6 +87,10 @@ export default {
 
   async created() {
     await this.getAccounts()
+  },
+
+  computed: {
+    isOwner: () => authState.user?.family?.role === 'owner'
   },
 
   methods: {
