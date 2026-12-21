@@ -22,6 +22,7 @@
         <VCard variant="flat" class="rounded-lg">
           <VCardText>
             <VDataTableServer
+              v-model:page="page"
               v-model:items-per-page="itemsPerPage"
               :headers="[
                 { title: 'Id', key: 'id' },
@@ -41,22 +42,20 @@
               </template>
 
               <template #item.actions="{ item }">
-                <span v-if="item.isDeleted" class="text-error">
-                  deleted
-                </span>
+                <span v-if="item.isDeleted">В архиве</span>
 
-                <VMenu v-else>
+                <VMenu>
                   <template #activator="{ props }">
                     <VBtn icon="fa-solid fa-ellipsis-vertical" variant="text" density="comfortable" v-bind="props" />
                   </template>
 
                   <VList>
                     <VListItem
-                      title="Show"
+                      title="Открыть"
                       :to="{ name: 'category', params: { categoryId: item.id } }"
                     />
 
-                    <VListItem v-if="isOwner" title="Delete" @click="deleteCategory(item)" />
+                    <VListItem v-if="isOwner && !item.isDeleted" title="В архив" @click="archiveCategory(item)" />
                   </VList>
                 </VMenu>
               </template>
@@ -82,6 +81,7 @@ export default {
 
   data: () => ({
     loading: false,
+    page: 1,
     itemsPerPage: 50,
     categories: [],
     totalItems: 0,
@@ -93,10 +93,14 @@ export default {
   }),
 
   watch: {
+    page: 'getCategories',
+    itemsPerPage: 'getCategories',
     filter: {
       deep: true,
-      immediate: true,
-      handler: 'getCategories'
+      handler() {
+        if (this.page === 1) return this.getCategories()
+        this.page = 1
+      }
     }
   },
 
@@ -114,8 +118,8 @@ export default {
 
       try {
         const { data } = await api.categories.getAll({
-          skip: 0,
-          take: this.itemsPerPage,
+          skip: this.itemsPerPage > 0 ? (this.page - 1) * this.itemsPerPage : 0,
+          take: this.itemsPerPage > 0 ? this.itemsPerPage : 0,
           ...this.filter
         })
 
@@ -126,11 +130,12 @@ export default {
       }
     },
 
-    async deleteCategory (category) {
+    async archiveCategory (category) {
+      if (!window.confirm('Переместить «' + category.name + '» в архив?')) return
       this.loading = true
 
       try {
-        await api.categories.delete(category.id)
+        await api.categories.archive(category.id)
 
         await this.getCategories()
       } finally {

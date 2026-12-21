@@ -15,6 +15,7 @@
         <VCard variant="flat" class="rounded-lg">
           <VCardText>
             <VDataTableServer
+              v-model:page="page"
               v-model:items-per-page="itemsPerPage"
               :headers="[
                 { title: 'Id', key: 'id' },
@@ -43,22 +44,20 @@
               </template>
 
               <template #item.actions="{ item }">
-                <span v-if="item.isDeleted" class="text-error">
-                  deleted
-                </span>
+                <span v-if="item.isDeleted">В архиве</span>
 
-                <VMenu v-else>
+                <VMenu>
                   <template #activator="{ props }">
                     <VBtn icon="fa-solid fa-ellipsis-vertical" variant="text" density="comfortable" v-bind="props" />
                   </template>
 
                   <VList>
                     <VListItem
-                      title="Show"
+                      title="Открыть"
                       :to="{ name: 'account', params: { accountId: item.id } }"
                     />
 
-                    <VListItem v-if="isOwner" title="Delete" @click="deleteAccount(item)" />
+                    <VListItem v-if="isOwner && !item.isDeleted" title="В архив" @click="archiveAccount(item)" />
                   </VList>
                 </VMenu>
               </template>
@@ -79,11 +78,17 @@ export default {
 
   data: () => ({
     loading: false,
+    page: 1,
     itemsPerPage: 15,
 
     accounts: [],
     totalItems: 0
   }),
+
+  watch: {
+    page: 'getAccounts',
+    itemsPerPage: 'getAccounts'
+  },
 
   async created() {
     await this.getAccounts()
@@ -99,8 +104,8 @@ export default {
 
       try {
         const { data } = await api.accounts.getAll({
-          skip: 0,
-          take: this.itemsPerPage
+          skip: this.itemsPerPage > 0 ? (this.page - 1) * this.itemsPerPage : 0,
+          take: this.itemsPerPage > 0 ? this.itemsPerPage : 0
         })
 
         this.accounts = data.accounts
@@ -110,11 +115,12 @@ export default {
       }
     },
 
-    async deleteAccount (account) {
+    async archiveAccount (account) {
+      if (!window.confirm('Переместить «' + account.name + '» в архив?')) return
       this.loading = true
 
       try {
-        await api.accounts.delete(account.id)
+        await api.accounts.archive(account.id)
 
         await this.getAccounts()
       } finally {

@@ -21,8 +21,25 @@
             </VCol>
 
             <VCol cols="12">
+              <VSelect
+                v-model="form.type"
+                label="Тип категории"
+                :items="[
+                  { title: 'Расход', value: 'expense' },
+                  { title: 'Доход', value: 'income' }
+                ]"
+                variant="outlined"
+                density="compact"
+                hide-details="auto"
+                @update:model-value="form.parentId = null"
+              />
+            </VCol>
+
+            <VCol cols="12">
               <CategoriesAutocomplete
                 v-model="form.parentId"
+                :category-type="form.type"
+                clearable
                 label="Родительская Категория"
               />
             </VCol>
@@ -83,7 +100,8 @@ export default {
 
     form: {
       name: undefined,
-      parentId: undefined,
+      type: 'expense',
+      parentId: null,
       excludeFromMaaser: false,
       isTzedakah: false,
     }

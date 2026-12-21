@@ -17,11 +17,12 @@
         :loading="loading"
       >
         <template #item.account="{ item }">
-          {{ item.account.name }}
+          {{ item.account?.name }}
+          <template v-if="item.accountTo"> → {{ item.accountTo.name }}</template>
         </template>
 
         <template #item.category="{ item }">
-          {{ item.category.name }}
+          {{ item.category?.name }}
         </template>
 
         <template #item.amount="{ item }">

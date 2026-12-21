@@ -1,7 +1,7 @@
 <template>
   <VAutocomplete
     :model-value="modelValue"
-    :items="accounts"
+    :items="items"
     :loading="loading"
     :label="label"
     item-value="id"
@@ -20,6 +20,8 @@ export default {
   emits: ['update:modelValue', 'update:currency'],
 
   props: {
+    includeArchived: Boolean,
+    existingAccount: Object,
     modelValue: { type: Number, default: undefined },
     label: { type: String, default: 'Account' },
   },
@@ -30,6 +32,11 @@ export default {
   }),
 
   computed: {
+    items() {
+      const account = this.existingAccount
+      const accounts = account?.isDeleted ? [...this.accounts, account] : this.accounts
+      return accounts.map(item => ({ ...item, name: item.isDeleted ? item.name + ' (в архиве)' : item.name }))
+    },
     selectedCurrency() {
       return this.accounts.find(account => account.id === this.modelValue)?.balance.currency
     },
@@ -50,7 +57,7 @@ export default {
       this.loading = true
 
       try {
-        const { data } = await api.accounts.getList()
+        const { data } = await api.accounts.getList(this.includeArchived ? { includeArchived: true } : undefined)
 
         this.accounts = data
       } finally {

@@ -4,10 +4,12 @@
       <h1 class="text-h3 font-weight-light">{{ category.name }}</h1>
     </div>
 
+    <VAlert v-if="category.isDeleted" class="mb-4" type="info">Категория в архиве</VAlert>
+
     <div class="d-flex flex-column gap-3" style="max-width: 900px">
       <VCard variant="flat" class="rounded-lg">
         <VCardText>
-          <VForm :readonly="!isOwner" @submit.prevent="isOwner && save()">
+          <VForm :readonly="!canEdit" @submit.prevent="canEdit && save()">
             <VRow>
               <VCol cols="12">
                 <VTextField
@@ -21,8 +23,23 @@
               </VCol>
 
               <VCol cols="12">
+                <VTextField
+                  :model-value="{ income: 'Доход', expense: 'Расход' }[category.type]"
+                  label="Тип категории"
+                  variant="outlined"
+                  density="compact"
+                  hide-details="auto"
+                  readonly
+                />
+              </VCol>
+
+              <VCol cols="12">
                 <CategoriesAutocomplete
                   v-model="form.parentId"
+                  :existing-category="category.parent"
+                  :category-type="category.type"
+                  :exclude-id="Number(categoryId)"
+                  clearable
                   label="Родительская Категория"
                 />
               </VCol>
@@ -59,7 +76,7 @@
             Назад
           </VBtn>
 
-          <VBtn v-if="isOwner" color="primary" variant="flat" :loading="loading" @click="save">
+          <VBtn v-if="canEdit" color="primary" variant="flat" :loading="loading" @click="save">
             Сохранить
           </VBtn>
         </VCardActions>
@@ -102,7 +119,9 @@ export default {
   },
 
   computed: {
-    isOwner: () => authState.user?.family?.role === 'owner'
+    canEdit() {
+      return authState.user?.family?.role === 'owner' && !this.category?.isDeleted
+    }
   },
 
   methods: {

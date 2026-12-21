@@ -46,9 +46,17 @@
             <VTextField v-model="email" label="Email участника" type="email" maxlength="254" required />
 
             <VBtn type="submit" color="primary" :disabled="!email.trim()" :loading="busy">
-              Создать приглашение
+              Отправить приглашение
             </VBtn>
           </VForm>
+
+          <VAlert
+            v-if="invitationLink"
+            class="mt-4"
+            :type="invitationLink.emailStatus === 'sent' ? 'success' : 'warning'"
+          >
+            {{ invitationMessages[invitationLink.emailStatus] || invitationMessages.failed }}
+          </VAlert>
 
           <VTextField
             v-if="invitationLink"
@@ -113,6 +121,11 @@ const name = ref('')
 const currency = ref('ILS')
 const email = ref('')
 const invitationLink = ref(null)
+const invitationMessages = {
+  sent: 'Письмо передано на отправку.',
+  'not-configured': 'Отправка писем ещё не настроена. Передайте ссылку участнику вручную.',
+  failed: 'Не удалось подтвердить отправку письма. Передайте ссылку участнику вручную.'
+}
 const memberToRemove = ref(null)
 const error = ref('')
 const loading = ref(false)
@@ -151,7 +164,11 @@ function invite() {
   return change(async () => {
     const { data } = await api.family.invite({ email: email.value })
     const path = router.resolve({ name: 'family-invite', hash: '#' + data.token }).href
-    invitationLink.value = { id: data.id, url: new URL(path, window.location.origin).href }
+    invitationLink.value = {
+      id: data.id,
+      emailStatus: data.emailStatus,
+      url: new URL(path, window.location.origin).href
+    }
     email.value = ''
     await load()
   })

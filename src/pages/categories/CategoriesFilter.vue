@@ -4,6 +4,7 @@
       <VRow>
         <VCol cols="12" md="3">
           <CategoriesAutocomplete
+            include-archived
             :model-value="category"
             @update:model-value="$emit('update:category', $event)"
           />
@@ -11,6 +12,7 @@
 
         <VCol cols="12" md="3">
           <CategoriesAutocomplete
+            include-archived
             :model-value="parent"
             only-parent
             label="Parent Category"

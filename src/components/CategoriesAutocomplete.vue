@@ -3,7 +3,7 @@
     label="Category"
     v-bind="$attrs"
     :model-value="modelValue"
-    :items="categories"
+    :items="items"
     :loading="loading"
     item-value="id"
     item-title="name"
@@ -22,6 +22,10 @@ export default {
 
   props: {
     modelValue: { type: Number, default: undefined },
+    includeArchived: Boolean,
+    existingCategory: Object,
+    categoryType: String,
+    excludeId: Number,
     onlyParent: { type: Boolean },
   },
 
@@ -29,6 +33,18 @@ export default {
     loading: false,
     categories: [],
   }),
+
+  computed: {
+    items() {
+      const all = this.categories.filter(category =>
+        category.id !== this.excludeId && (!this.categoryType || category.type === this.categoryType)
+      )
+      if (this.existingCategory && !all.some(category => category.id === this.existingCategory.id)) {
+        all.push(this.existingCategory)
+      }
+      return all.map(item => ({ ...item, name: item.isDeleted ? item.name + ' (в архиве)' : item.name }))
+    },
+  },
 
   async created() {
     await this.fetchCategories()
@@ -40,7 +56,8 @@ export default {
 
       try {
         const { data } = await api.categories.getList({
-          ...this.onlyParent && { onlyParent: this.onlyParent }
+          ...(this.onlyParent && { onlyParent: true }),
+          ...(this.includeArchived && { includeArchived: true })
         })
 
         this.categories = data

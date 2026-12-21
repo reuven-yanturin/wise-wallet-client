@@ -28,7 +28,7 @@ export default {
 
     update: (categoryId, body) => instance.patch(`categories/${categoryId}`, body),
 
-    delete: categoryId => instance.delete(`categories/${categoryId}`),
+    archive: categoryId => instance.delete(`categories/${categoryId}`),
   },
 
   users: {
@@ -54,7 +54,7 @@ export default {
 
     update: (accountId, body) => instance.patch(`accounts/${accountId}`, body),
 
-    delete: accountId => instance.delete(`accounts/${accountId}`),
+    archive: accountId => instance.delete(`accounts/${accountId}`),
   },
 
   transactions: {

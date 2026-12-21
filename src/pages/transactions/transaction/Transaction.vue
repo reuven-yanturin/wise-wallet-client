@@ -13,11 +13,12 @@
             <VForm class="d-flex flex-column gap-6" :readonly="!canEdit" :disabled="!canEdit" @submit.prevent>
               <TransactionTypesSelect v-model="form.type" />
 
-              <AccountsAutocomplete v-model="form.accountId" />
+              <AccountsAutocomplete v-model="form.accountId" :existing-account="transaction.account" />
 
               <AccountsAutocomplete
                 v-if="form.type === 'transfer'"
                 v-model="form.accountToId"
+                :existing-account="transaction.accountTo"
                 label="Account To"
               />
 
@@ -43,6 +44,7 @@
               <CategoriesAutocomplete
                 v-if="form.type !== 'transfer'"
                 v-model="form.categoryId"
+                :existing-category="transaction.category"
               />
 
               <VTextarea

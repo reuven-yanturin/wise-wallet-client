@@ -13,6 +13,7 @@
 
         <VCol cols="12" md="2">
           <AccountsAutocomplete
+            include-archived
             :model-value="account"
             @update:model-value="$emit('update:account', $event)"
           />
@@ -20,6 +21,7 @@
 
         <VCol cols="12" md="2">
           <CategoriesAutocomplete
+            include-archived
             :model-value="category"
             @update:model-value="$emit('update:category', $event)"
           />
@@ -27,6 +29,7 @@
 
         <VCol cols="12" md="2">
           <CategoriesAutocomplete
+            include-archived
             :model-value="parent"
             label="Parent Category"
             only-parent

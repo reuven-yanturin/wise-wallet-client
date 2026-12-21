@@ -48,7 +48,7 @@ async function accept() {
     await api.family.accept({ token: token.value })
     await restoreSession()
     clearInvitation()
-    await router.replace({ name: 'family' })
+    await router.replace({ name: 'dashboard' })
   } catch (failure) {
     error.value = failure.response?.data?.message || 'Не удалось принять приглашение'
   } finally {
