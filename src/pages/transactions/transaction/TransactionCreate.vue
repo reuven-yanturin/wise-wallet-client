@@ -10,6 +10,14 @@
           <VCardText class="d-flex flex-column gap-6">
             <TransactionTypesSelect v-model="form.type" />
 
+            <AccountsAutocomplete v-model="form.accountId" @update:currency="form.currency = $event" />
+
+            <AccountsAutocomplete
+              v-if="form.type === 'transfer'"
+              v-model="form.accountToId"
+              label="Account To"
+            />
+
             <VTextField
               v-model.number="form.amount"
               label="Amount"
@@ -32,14 +40,6 @@
             <CategoriesAutocomplete
               v-if="form.type !== 'transfer'"
               v-model="form.categoryId"
-            />
-
-            <AccountsAutocomplete v-model="form.accountId" @update:currency="form.currency = $event" />
-
-            <AccountsAutocomplete
-              v-if="form.type === 'transfer'"
-              v-model="form.accountToId"
-              label="Account To"
             />
 
             <VCheckbox v-model="isRecurring" label="Повторять?" hide-details />
