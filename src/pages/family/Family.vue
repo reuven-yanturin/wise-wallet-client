@@ -13,7 +13,7 @@
         <VForm @submit.prevent="create">
           <VTextField v-model="name" label="Название семьи" maxlength="120" required />
 
-          <VSelect v-model="currency" label="Валюта счетов" :items="currencies" />
+          <CurrencySelect v-model="currency" label="Валюта счетов" />
 
           <VBtn type="submit" color="primary" :disabled="!name.trim()" :loading="busy">
             Создать семью
@@ -102,6 +102,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import CurrencySelect from '@/components/CurrencySelect.vue'
 import api from '@/plugins/api.js'
 import { authState, restoreSession } from '@/plugins/auth.js'
 
@@ -110,11 +111,6 @@ const family = ref(null)
 const invitations = ref([])
 const name = ref('')
 const currency = ref('ILS')
-const currencies = [
-  { title: 'Израильский шекель (ILS)', value: 'ILS' },
-  { title: 'Доллар США (USD)', value: 'USD' },
-  { title: 'Евро (EUR)', value: 'EUR' }
-]
 const email = ref('')
 const invitationLink = ref(null)
 const memberToRemove = ref(null)

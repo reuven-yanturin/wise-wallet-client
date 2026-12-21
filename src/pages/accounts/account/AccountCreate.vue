@@ -24,9 +24,8 @@
               hide-details="auto"
             />
 
-            <VTextField
+            <CurrencySelect
               v-model="form.currency"
-              label="Валюта"
               variant="outlined"
               density="compact"
               hide-details="auto"
@@ -38,7 +37,7 @@
           <template #actions>
             <VSpacer/>
 
-            <VBtn color="primary" variant="flat" :loading="loading" @click="save">
+            <VBtn color="primary" variant="flat" :disabled="!form.currency" :loading="loading" @click="save">
               Сохранить
             </VBtn>
           </template>
@@ -50,9 +49,12 @@
 
 <script>
 import api from '@/plugins/api.js'
+import CurrencySelect from '@/components/CurrencySelect.vue'
 
 export default {
   name: 'AccountCreate',
+
+  components: { CurrencySelect },
 
   data: () => ({
     loading: false,

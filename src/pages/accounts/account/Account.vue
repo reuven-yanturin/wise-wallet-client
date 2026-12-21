@@ -24,9 +24,9 @@
               hide-details="auto"
             />
 
-            <VTextField
+            <CurrencySelect
               v-model="form.currency"
-              label="Валюта"
+              :existing-currency="originalCurrency"
               variant="outlined"
               density="compact"
               hide-details="auto"
@@ -38,7 +38,7 @@
           <template #actions>
             <VSpacer/>
 
-            <VBtn color="primary" variant="flat" :loading="loading" @click="save">
+            <VBtn color="primary" variant="flat" :disabled="!form.currency" :loading="loading" @click="save">
               Сохранить
             </VBtn>
           </template>
@@ -50,9 +50,12 @@
 
 <script>
 import api from '@/plugins/api.js'
+import CurrencySelect from '@/components/CurrencySelect.vue'
 
 export default {
   name: 'Account',
+
+  components: { CurrencySelect },
 
   props: {
     accountId: { type: [String, Number], required: true }
@@ -61,6 +64,7 @@ export default {
   data: () => ({
     loading: false,
     originalBalance: undefined,
+    originalCurrency: undefined,
 
     form: {
       name: undefined,
@@ -82,7 +86,7 @@ export default {
 
         this.form.name = data.name
         this.form.balance = this.originalBalance = Number(data.balance)
-        this.form.currency = data.currency
+        this.form.currency = this.originalCurrency = data.currency
       } finally {
         this.loading = false
       }
