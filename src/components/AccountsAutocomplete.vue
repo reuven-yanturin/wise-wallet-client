@@ -17,6 +17,8 @@
 import api from "@/plugins/api"
 
 export default {
+  emits: ['update:modelValue', 'update:currency'],
+
   props: {
     modelValue: { type: Number, default: undefined },
     label: { type: String, default: 'Account' },
@@ -26,6 +28,18 @@ export default {
     loading: false,
     accounts: [],
   }),
+
+  computed: {
+    selectedCurrency() {
+      return this.accounts.find(account => account.id === this.modelValue)?.balance.currency
+    },
+  },
+
+  watch: {
+    selectedCurrency(currency) {
+      this.$emit('update:currency', currency)
+    },
+  },
 
   async created() {
     await this.fetchAccount()

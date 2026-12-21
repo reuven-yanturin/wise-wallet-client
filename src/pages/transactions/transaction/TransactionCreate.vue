@@ -34,7 +34,7 @@
               v-model="form.categoryId"
             />
 
-            <AccountsAutocomplete  v-model="form.accountId" />
+            <AccountsAutocomplete v-model="form.accountId" @update:currency="form.currency = $event" />
 
             <AccountsAutocomplete
               v-if="form.type === 'transfer'"
@@ -78,7 +78,7 @@
               Отмена
             </VBtn>
 
-            <VBtn color="primary" variant="flat" :loading="loading" @click="save">
+            <VBtn color="primary" variant="flat" :disabled="!form.currency" :loading="loading" @click="save">
               Добавить
             </VBtn>
           </template>
@@ -114,7 +114,7 @@ export default {
     form: {
       type: query.type || undefined,
       amount: 0,
-      currency: 'ILS',
+      currency: undefined,
       periodUnit: undefined,
       date: undefined,
       categoryId: undefined,

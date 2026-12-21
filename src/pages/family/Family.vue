@@ -11,7 +11,9 @@
     <VCard v-if="!family && !loading && !hasFamily" class="mb-4">
       <VCardText>
         <VForm @submit.prevent="create">
-          <VTextField v-model="name" label="Название семьи" maxlength="120" />
+          <VTextField v-model="name" label="Название семьи" maxlength="120" required />
+
+          <VSelect v-model="currency" label="Валюта счетов" :items="currencies" />
 
           <VBtn type="submit" color="primary" :disabled="!name.trim()" :loading="busy">
             Создать семью
@@ -107,6 +109,12 @@ const router = useRouter()
 const family = ref(null)
 const invitations = ref([])
 const name = ref('')
+const currency = ref('ILS')
+const currencies = [
+  { title: 'Израильский шекель (ILS)', value: 'ILS' },
+  { title: 'Доллар США (USD)', value: 'USD' },
+  { title: 'Евро (EUR)', value: 'EUR' }
+]
 const email = ref('')
 const invitationLink = ref(null)
 const memberToRemove = ref(null)
@@ -123,11 +131,11 @@ async function load() {
 }
 
 async function change(action, pending = busy) {
+  if (pending.value) return
   error.value = ''
   pending.value = true
   try {
     await action()
-    await load()
   } catch (failure) {
     error.value = failure.response?.data?.message || 'Не удалось выполнить операцию'
   } finally {
@@ -137,8 +145,9 @@ async function change(action, pending = busy) {
 
 function create() {
   return change(async () => {
-    await api.family.create({ name: name.value })
+    await api.family.create({ name: name.value, currency: currency.value })
     await restoreSession()
+    await router.replace({ name: 'dashboard' })
   })
 }
 
@@ -148,6 +157,7 @@ function invite() {
     const path = router.resolve({ name: 'family-invite', hash: '#' + data.token }).href
     invitationLink.value = { id: data.id, url: new URL(path, window.location.origin).href }
     email.value = ''
+    await load()
   })
 }
 
@@ -155,6 +165,7 @@ function revoke(id) {
   return change(async () => {
     await api.family.revoke(id)
     if (invitationLink.value?.id === id) invitationLink.value = null
+    await load()
   })
 }
 
@@ -163,8 +174,9 @@ function removeMember() {
   return change(async () => {
     await api.family.removeMember(memberToRemove.value.id)
     memberToRemove.value = null
+    await load()
   })
 }
 
-onMounted(() => change(() => {}, loading))
+onMounted(() => change(load, loading))
 </script>
