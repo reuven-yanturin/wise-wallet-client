@@ -14,7 +14,11 @@
     </template>
 
     <VCardText>
-      <VueApexCharts :options="options" :series="series" />
+      <div v-for="chart in charts" :key="chart.currency" class="mb-4">
+        <h3 class="text-subtitle-1">{{ chart.currency }}</h3>
+        <VueApexCharts :options="chart.options" :series="chart.series" height="280" />
+      </div>
+      <p v-if="!loading && !charts.length" class="text-medium-emphasis">Нет данных за выбранный период</p>
     </VCardText>
   </VCard>
 </template>
@@ -22,6 +26,7 @@
 <script>
 import VueApexCharts from 'vue3-apexcharts'
 import api from "@/plugins/api"
+import { groupByCurrency } from "./currencyCharts.js"
 import DateSelect from "@/components/DateSelect.vue"
 
 export default {
@@ -33,56 +38,55 @@ export default {
   data: () => ({
     loading: false,
 
-    labels: [],
-    series: [],
+    rows: [],
     date: undefined,
   }),
 
   computed: {
-    options: (vm) => ({
-      chart: {
-        id: 'expenses-categories',
-        type: 'polarArea',
-        toolbar: { show: true },
-        animations: {
-          enabled: true,
-          speed: 800,
-          animateGradually: {
-            enabled: true,
-            delay: 150
+    charts() {
+      return groupByCurrency(this.rows).map(({ currency, rows, format }) => ({
+        currency,
+        series: rows.map(row => Number(row.amount)),
+        options: {
+          chart: {
+            id: 'expenses-categories-' + currency,
+            type: 'polarArea',
+            toolbar: { show: true },
+            animations: {
+              enabled: true,
+              speed: 800,
+              animateGradually: {
+                enabled: true,
+                delay: 150
+              },
+              dynamicAnimation: {
+                enabled: true,
+                speed: 350
+              }
+            }
           },
-          dynamicAnimation: {
-            enabled: true,
-            speed: 350
+          labels: rows.map(row => row.categoryName),
+          stroke: { width: 1 },
+          yaxis: {
+            labels: {
+              formatter: format
+            }
+          },
+          tooltip: {
+            y: {
+              formatter: format
+            }
+          },
+          legend: { position: 'right' },
+          plotOptions: {
+            polarArea: {
+              rings: { strokeWidth: 1 },
+              spokes: { strokeWidth: 1 }
+            }
           }
         }
-      },
-      labels: vm.labels,
-      stroke: { width: 1 },
-      yaxis: {
-        labels: {
-          formatter: (val) => new Intl.NumberFormat(undefined, {
-            style: 'currency',
-            currency: 'ILS'
-          }).format(val)
-        }
-      },
-      tooltip: {
-        y: {
-          formatter: (val) => new Intl.NumberFormat(undefined, {
-            style: 'currency',
-            currency: 'ILS'
-          }).format(val)
-        }
-      },
-      legend: { position: 'right' },
-      plotOptions: {
-        polarArea: {
-          rings: { strokeWidth: 1 },
-          spokes: { strokeWidth: 1 }
-        }
-      }
-    })
+      }))
+    }
   },
 
   watch: {
@@ -95,17 +99,14 @@ export default {
 
   methods: {
     async getExpensesCategories () {
+      const date = this.date
       this.loading = true
 
       try {
-        const { data } = await api.transactions.getExpensesCategories({
-          date: this.date
-        })
-
-        this.labels =  data.map(item => item.categoryName)
-        this.series =  data.map(item => Number(item.amount))
+        const { data } = await api.transactions.getExpensesCategories({ date })
+        if (date === this.date) this.rows = data
       } finally {
-        this.loading = false
+        if (date === this.date) this.loading = false
       }
     }
   }
