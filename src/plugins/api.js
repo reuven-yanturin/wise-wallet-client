@@ -52,6 +52,8 @@ export default {
 
     getOne: accountId => instance.get(`accounts/${accountId}`),
 
+    getActivity: (accountId, params, signal) => instance.get(`accounts/${accountId}/activity`, { params, signal }),
+
     update: (accountId, body) => instance.patch(`accounts/${accountId}`, body),
 
     archive: accountId => instance.delete(`accounts/${accountId}`),

@@ -17,7 +17,7 @@
         </VList>
       </VMenu>
 
-      <UploadTransactions v-if="isAdmin" @success="getTransactions"/>
+      <UploadTransactions v-if="canImport" @success="getTransactions"/>
 
       <VBtn variant="text" color="primary" :loading="loadingDownload" @click="downloadJson">
         <VIcon start icon="fa-solid fa-file-arrow-down" />
@@ -160,7 +160,7 @@ export default {
   }),
 
   computed: {
-    isAdmin: () => authState.user?.isAdmin,
+    canImport: () => authState.user?.isAdmin && authState.user.family?.role === 'owner',
     transactionQuery () {
       const take = Math.max(0, this.itemsPerPage)
 

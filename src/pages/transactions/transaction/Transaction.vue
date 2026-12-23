@@ -11,7 +11,7 @@
         <VCard variant="flat" class="rounded-lg">
           <VCardText>
             <VForm class="d-flex flex-column gap-6" :readonly="!canEdit" :disabled="!canEdit" @submit.prevent>
-              <TransactionTypesSelect v-model="form.type" />
+              <TransactionTypesSelect :model-value="form.type" @update:model-value="setType" />
 
               <AccountsAutocomplete v-model="form.accountId" :existing-account="transaction.account" />
 
@@ -44,7 +44,8 @@
               <CategoriesAutocomplete
                 v-if="form.type !== 'transfer'"
                 v-model="form.categoryId"
-                :existing-category="transaction.category"
+                :category-type="form.type"
+                :existing-category="form.type === transaction.type ? transaction.category : undefined"
               />
 
               <VTextarea
@@ -123,6 +124,13 @@ export default {
   },
 
   methods: {
+    setType(type) {
+      if (type === this.form.type) return
+      this.form.type = type
+      this.form.categoryId = null
+      this.form.accountToId = null
+    },
+
     async getTransaction() {
       this.loading = true
 
@@ -151,6 +159,8 @@ export default {
         await api.transactions.update(this.transactionId, this.form)
 
         this.$router.push({ name: 'transactions' })
+      } catch (error) {
+        this.$toast('error', error.response?.data?.message || 'Не удалось сохранить операцию')
       } finally {
         this.loading = false
       }

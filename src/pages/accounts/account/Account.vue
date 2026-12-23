@@ -1,7 +1,14 @@
 <template>
   <VContainer v-if="account" fluid>
     <div class="d-flex justify-space-between align-center mb-4">
-      <h1 class="text-h3 font-weight-light">{{ account.isDeleted ? 'Счёт в архиве' : 'Редактировать счёт' }}</h1>
+      <div>
+        <h1 class="text-h3 font-weight-light">{{ account.name }}</h1>
+        <span v-if="account.isDeleted" class="text-medium-emphasis">Счёт в архиве</span>
+      </div>
+      <div class="text-right">
+        <div>Общий остаток</div>
+        <strong class="text-h5">{{ formattedBalance }}</strong>
+      </div>
     </div>
 
     <VRow>
@@ -46,6 +53,15 @@
           </template>
         </VCard>
       </VCol>
+
+      <VCol cols="12" md="8">
+        <AccountActivity
+          :key="accountId"
+          :account-id="accountId"
+          :currency="account.currency"
+          @balance="updateCurrentBalance"
+        />
+      </VCol>
     </VRow>
   </VContainer>
 </template>
@@ -53,11 +69,12 @@
 <script>
 import api from '@/plugins/api.js'
 import CurrencySelect from '@/components/CurrencySelect.vue'
+import AccountActivity from './AccountActivity.vue'
 
 export default {
   name: 'Account',
 
-  components: { CurrencySelect },
+  components: { AccountActivity, CurrencySelect },
 
   props: {
     accountId: { type: [String, Number], required: true }
@@ -76,24 +93,40 @@ export default {
     }
   }),
 
-  async created() {
-    await this.getAccount()
+  computed: {
+    formattedBalance() {
+      return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: this.account.currency })
+        .format(Number(this.account.balance))
+    }
+  },
+
+  watch: {
+    accountId: { immediate: true, handler: 'getAccount' }
   },
 
   methods: {
     async getAccount() {
+      const accountId = this.accountId
+      this.account = null
       this.loading = true
 
       try {
-        const { data } = await api.accounts.getOne(this.accountId)
+        const { data } = await api.accounts.getOne(accountId)
+        if (accountId !== this.accountId) return
 
         this.account = data
         this.form.name = data.name
         this.form.balance = this.originalBalance = Number(data.balance)
         this.form.currency = this.originalCurrency = data.currency
       } finally {
-        this.loading = false
+        if (accountId === this.accountId) this.loading = false
       }
+    },
+
+    updateCurrentBalance(balance, currency) {
+      if (Number(this.form.balance) === this.originalBalance) this.form.balance = Number(balance)
+      this.originalBalance = Number(balance)
+      this.account = { ...this.account, balance, currency }
     },
 
     async save() {

@@ -10,12 +10,17 @@
           <VCardText class="d-flex flex-column gap-6">
             <TransactionTypesSelect v-model="form.type" />
 
-            <AccountsAutocomplete v-model="form.accountId" @update:currency="form.currency = $event" />
+            <AccountsAutocomplete
+              v-model="form.accountId"
+              :label="form.type === 'transfer' ? 'Счёт списания' : 'Счёт'"
+              @update:currency="form.currency = $event"
+            />
 
             <AccountsAutocomplete
               v-if="form.type === 'transfer'"
               v-model="form.accountToId"
-              label="Account To"
+              label="Счёт зачисления"
+              @update:currency="destinationCurrency = $event"
             />
 
             <VTextField
@@ -38,9 +43,15 @@
             <DatePicker v-model="form.date" label="Date" />
 
             <CategoriesAutocomplete
-              v-if="form.type !== 'transfer'"
+              v-if="form.type && form.type !== 'transfer'"
               v-model="form.categoryId"
+              :category-type="form.type"
+              label="Категория"
             />
+
+            <VAlert v-if="differentCurrencies" type="warning">
+              Выберите счета в одной валюте.
+            </VAlert>
 
             <VCheckbox v-model="isRecurring" label="Повторять?" hide-details />
 
@@ -78,7 +89,7 @@
               Отмена
             </VBtn>
 
-            <VBtn color="primary" variant="flat" :disabled="!form.currency" :loading="loading" @click="save">
+            <VBtn color="primary" variant="flat" :disabled="!canSave" :loading="loading" @click="save">
               Добавить
             </VBtn>
           </template>
@@ -94,7 +105,6 @@ import DatePicker from "@/components/DatePicker.vue"
 import CategoriesAutocomplete from "@/components/CategoriesAutocomplete.vue"
 import AccountsAutocomplete from "@/components/AccountsAutocomplete.vue"
 import TransactionTypesSelect from "@/components/TransactionTypesSelect.vue"
-import axios from "axios"
 
 export default {
   name: 'TransactionCreate',
@@ -108,6 +118,7 @@ export default {
 
   data: ({ $route: { query } }) => ({
     loading: false,
+    destinationCurrency: undefined,
 
     isRecurring: false,
 
@@ -124,9 +135,26 @@ export default {
     }
   }),
 
+  computed: {
+    differentCurrencies() {
+      return this.form.type === 'transfer' && this.form.currency && this.destinationCurrency &&
+        this.form.currency !== this.destinationCurrency
+    },
+    canSave() {
+      const { type, accountId, accountToId, currency, categoryId } = this.form
+      if (!type || !accountId || !currency) return false
+      return type === 'transfer'
+        ? Boolean(accountToId && accountToId !== accountId && this.destinationCurrency && !this.differentCurrencies)
+        : Boolean(categoryId)
+    }
+  },
+
   watch: {
     'form.type': {
       handler (type) {
+        this.form.categoryId = undefined
+        this.form.accountToId = undefined
+        this.destinationCurrency = undefined
         this.$router.replace({
           name: this.$route.name,
           query: { ...this.$route.query, type }
@@ -146,6 +174,7 @@ export default {
 
   methods: {
     async save() {
+      if (this.loading || !this.canSave) return
       this.loading = true
 
       try {
@@ -153,11 +182,7 @@ export default {
 
         this.$router.push({ name: 'transactions' })
       } catch (error) {
-        if (axios.isAxiosError(error) && error.response.status === 409) {
-          this.$toast("error", "Транзакция уже существует!")
-        }
-
-        throw error
+        this.$toast('error', error.response?.data?.message || 'Не удалось сохранить операцию')
       } finally {
         this.loading = false
       }
