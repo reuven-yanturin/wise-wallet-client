@@ -60,7 +60,17 @@ export default {
           ...(this.includeArchived && { includeArchived: true })
         })
 
-        this.categories = data
+        if (data.some(category => category.type === undefined)) {
+          // Older API versions omit type from the autocomplete list.
+          const { data: { categories } } = await api.categories.getAll()
+          const typesById = new Map(categories.map(({ id, type }) => [id, type]))
+          this.categories = data.map(category => ({
+            ...category,
+            type: category.type ?? typesById.get(category.id)
+          }))
+        } else {
+          this.categories = data
+        }
       } finally {
         this.loading = false
       }
