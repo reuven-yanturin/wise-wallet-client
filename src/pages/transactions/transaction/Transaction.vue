@@ -45,6 +45,7 @@
                 v-if="form.type !== 'transfer'"
                 v-model="form.categoryId"
                 :category-type="form.type"
+                include-untyped
                 :existing-category="form.type === transaction.type ? transaction.category : undefined"
               />
 

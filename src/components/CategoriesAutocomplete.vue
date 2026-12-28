@@ -1,5 +1,6 @@
 <template>
   <VAutocomplete
+    :key="categoryType"
     label="Category"
     v-bind="$attrs"
     :model-value="modelValue"
@@ -25,6 +26,7 @@ export default {
     includeArchived: Boolean,
     existingCategory: Object,
     categoryType: String,
+    includeUntyped: Boolean,
     excludeId: Number,
     onlyParent: { type: Boolean },
   },
@@ -37,7 +39,9 @@ export default {
   computed: {
     items() {
       const all = this.categories.filter(category =>
-        category.id !== this.excludeId && (!this.categoryType || category.type === this.categoryType)
+        category.id !== this.excludeId && (
+          !this.categoryType || category.type === this.categoryType || (this.includeUntyped && category.type === null)
+        )
       )
       if (this.existingCategory && !all.some(category => category.id === this.existingCategory.id)) {
         all.push(this.existingCategory)
@@ -66,7 +70,7 @@ export default {
           const typesById = new Map(categories.map(({ id, type }) => [id, type]))
           this.categories = data.map(category => ({
             ...category,
-            type: category.type ?? typesById.get(category.id)
+            type: category.type === undefined ? typesById.get(category.id) : category.type
           }))
         } else {
           this.categories = data

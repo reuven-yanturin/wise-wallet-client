@@ -46,6 +46,7 @@
               v-if="form.type && form.type !== 'transfer'"
               v-model="form.categoryId"
               :category-type="form.type"
+              include-untyped
               label="Категория"
             />
 
